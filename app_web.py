@@ -313,10 +313,14 @@ def render_radar():
         c1.metric("SPY, 5 днів", f"{market['spy_5d']:+.2f}%")
         c2.metric("VIX", market["vix"])
         c3.metric("Режим ринку", market["regime"].split(" (")[0].capitalize())
-        st_stats = market.get("stats", {})
-        if not cands and st_stats:
-            st.info(f"Відсів: звіт<{config.MIN_DAYS_TO_EARNINGS}д={st_stats.get('earnings_soon', 0)}, "
-                    f"дата звіту невідома={st_stats.get('earnings_unknown', 0)}, помилки={st_stats.get('errors', 0)}")
+    stats = (market or {}).get("stats") or {}
+    if stats:
+        hint = web_helpers.funnel_hint(stats, len(cands))
+        with st.expander("🔬 Воронка скану: на якому етапі відсіялись акції", expanded=not cands):
+            if hint:
+                st.warning(hint)
+            st.dataframe(pd.DataFrame(web_helpers.funnel_rows(stats), columns=["Етап", "Компаній"]),
+                         hide_index=True, **TABLE)
 
     st.subheader("Висновок Gemini")
     with st.container(border=True):

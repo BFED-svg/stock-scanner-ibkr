@@ -171,3 +171,47 @@ def restore_backup(data, db_path):
             os.remove(tmp)
         raise
     return True, "Базу відновлено."
+
+
+# ───────────────────────── Діагностика скану ─────────────────────────
+
+FUNNEL_LABELS = [
+    ("universe", "Компаній у списку"),
+    ("download_errors", "Збоїв завантаження блоків котирувань"),
+    ("no_data", "Немає або замало даних котирувань"),
+    ("price_out", "Відсіяно за ціною (поза межами фільтра)"),
+    ("price_pass", "Пройшли фільтр ціни"),
+    ("cap_unknown", "Капіталізацію не вдалося дізнатися"),
+    ("cap_small", "Капіталізація нижча за мінімум"),
+    ("cap_pass", "Пройшли на етап 2"),
+    ("non_usd", "Не в доларах"),
+    ("earnings_soon", "Звіт занадто близько"),
+    ("earnings_unknown", "Дату звіту не вдалося дізнатися"),
+    ("unaffordable", "Бюджету не вистачає на 1 акцію"),
+    ("errors", "Помилки обробки"),
+]
+
+
+def funnel_rows(stats):
+    """[(етап, кількість)] у порядку проходження скану; відсутні лічильники = 0."""
+    return [(label, int(stats.get(key, 0) or 0)) for key, label in FUNNEL_LABELS]
+
+
+def funnel_hint(stats, n_candidates):
+    """Коротке пояснення, на якому етапі всі відпали. None — якщо кандидати є або причина неочевидна."""
+    if n_candidates > 0 or not stats:
+        return None
+    universe = int(stats.get("universe", 0) or 0)
+    price_pass = int(stats.get("price_pass", 0) or 0)
+    cap_pass = int(stats.get("cap_pass", 0) or 0)
+    cap_unknown = int(stats.get("cap_unknown", 0) or 0)
+    if universe and price_pass == 0:
+        return ("Жодна акція не пройшла навіть фільтр ціни. Найімовірніше, Yahoo Finance не віддав котирування "
+                f"серверу (немає даних: {int(stats.get('no_data', 0) or 0)}, "
+                f"збоїв завантаження: {int(stats.get('download_errors', 0) or 0)}). Спробуйте пізніше.")
+    if price_pass and cap_pass == 0 and cap_unknown * 2 >= price_pass:
+        return (f"Для {cap_unknown} з {price_pass} акцій не вдалося дізнатися капіталізацію — схоже, Yahoo "
+                "обмежує запити із сервера, тому їх відкинуто. Спробуйте пізніше.")
+    if cap_pass:
+        return (f"{cap_pass} компаній дійшли до етапу 2, але всі там відсіялись — причини в таблиці нижче.")
+    return None
