@@ -138,6 +138,29 @@ def get_latest_verdict():
     return row if row else ("Ще не сканувалось", "Натисніть 'Сканувати весь світ ($50B+)', щоб запустити глобальний пошук переможців.")
 
 
+def get_latest_scan():
+    """(scan_time | None, [кандидати у форматі core], [переможці]) — останній збережений скан.
+    52W-відстань у базі не зберігається, тому dist_52w = None."""
+    init_db()
+    with db() as conn:
+        conn.row_factory = sqlite3.Row
+        last = conn.execute("SELECT scan_time FROM scans ORDER BY id DESC LIMIT 1").fetchone()
+        if not last:
+            return None, [], []
+        rows = conn.execute("SELECT * FROM scans WHERE scan_time = ? ORDER BY score DESC, id", (last[0],)).fetchall()
+    cands, winners = [], []
+    for r in rows:
+        c = {"ticker": r["ticker"], "region": r["region"], "price": r["price"], "market_cap_b": r["market_cap_b"],
+             "rsi": r["rsi"], "atr_pct": r["atr_pct"], "rel_volume": r["rel_volume"], "rs_5d": r["rs_5d"],
+             "upside_pct": r["upside_pct"], "rec_key": r["rec_key"], "dist_52w": None,
+             "days_to_earnings": r["days_to_earnings"], "score": r["score"], "shares": r["shares"],
+             "stop_loss": r["stop_loss"], "target_price": r["target_price"], "news": r["news_summary"] or ""}
+        cands.append(c)
+        if r["is_winner"]:
+            winners.append(r["ticker"])
+    return last[0], cands, winners
+
+
 def save_scan(scan_time, candidates, winners):
     win = set(winners)
     with db() as conn:

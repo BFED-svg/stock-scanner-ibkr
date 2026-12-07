@@ -81,5 +81,12 @@ US_MARKET_HOLIDAYS = {
     date(2027, 11, 25), date(2027, 12, 24),
 }
 
-DB_PATH = os.path.join(BASE_DIR, "stock_scanner.db")
-CAP_CACHE_PATH = os.path.join(BASE_DIR, "market_cap_cache.json")
+# Де лежать база й кеш. Десктоп: поруч із програмою. Веб-версія задає SCANNER_DATA_DIR (наприклад, ./data).
+DATA_DIR = os.getenv("SCANNER_DATA_DIR", "").strip() or BASE_DIR
+try:
+    os.makedirs(DATA_DIR, exist_ok=True)
+except OSError:
+    DATA_DIR = BASE_DIR
+
+DB_PATH = os.path.join(DATA_DIR, "stock_scanner.db")
+CAP_CACHE_PATH = os.path.join(DATA_DIR, "market_cap_cache.json")

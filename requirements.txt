@@ -1,9 +1,10 @@
+# Веб-версія (Streamlit Cloud встановлює саме цей файл)
+streamlit>=1.37.0
+plotly>=5.18
 yfinance>=0.2.54
 pandas>=2.0
 google-genai>=1.0
 python-dotenv>=1.0
-customtkinter>=5.2
-matplotlib>=3.7
 lxml>=4.9
 html5lib>=1.1
 requests>=2.31

@@ -4,7 +4,7 @@ cd /d "%~dp0"
 python -c "import yfinance, customtkinter, google.genai, dotenv, defusedxml, matplotlib, lxml" >nul 2>&1
 if errorlevel 1 (
     echo Installing required libraries...
-    python -m pip install -r requirements.txt --quiet
+    python -m pip install -r requirements-desktop.txt --quiet
 )
 if not exist .env (
     copy .env.example .env >nul
