@@ -36,6 +36,19 @@ import core                    # noqa: E402
 import journal                 # noqa: E402
 import web_helpers             # noqa: E402
 
+# config читає змінні один раз при імпорті, а секрети можуть змінитися без перезапуску сервера —
+# тому на кожному запуску сторінки оновлюємо значення, що залежать від секретів.
+config.GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+config.GEMINI_MODEL = os.environ.get("GEMINI_MODEL", config.GEMINI_MODEL).strip() or config.GEMINI_MODEL
+
+
+def visible_secret_names():
+    """Лише ІМЕНА секретів верхнього рівня (без значень) — для діагностики."""
+    try:
+        return sorted(str(k) for k in st.secrets.keys())
+    except Exception:  # noqa: BLE001
+        return []
+
 st.markdown(
     """
     <style>
@@ -166,8 +179,13 @@ st.caption("Interactive Brokers · США, Європа, Азія, Австра�
            "програма нічого не купує і не продає.".replace("$", r"\$"))
 show_flash()
 if not config.has_gemini_key():
-    st.warning("GEMINI_API_KEY не задано (Streamlit Cloud → Settings → Secrets): скан працюватиме, "
-               "але без вибору переможців і «критичного аналізу».")
+    names = visible_secret_names()
+    raw = os.environ.get("GEMINI_API_KEY", "").strip()
+    why = ("ключ є, але містить слово YOUR/ВСТАВТЕ — це схоже на заготовку, а не справжній ключ" if raw
+           else "у Secrets немає рядка GEMINI_API_KEY на верхньому рівні (перевірте назву й що перед ним немає заголовка [...])")
+    st.warning(f"GEMINI_API_KEY не підхопився: {why}. Імена секретів, які бачить додаток: "
+               f"{', '.join(names) if names else 'жодного'}. Скан працюватиме, але без вибору переможців "
+               "і «критичного аналізу».")
 
 snap0 = runner.snapshot()
 if st.button("🔍 Сканувати світ", type="primary", disabled=snap0["running"], **BTN):
